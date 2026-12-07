@@ -1,0 +1,446 @@
+openapi: 3.0.3
+info:
+  title: Poll API
+  description: |
+    HTTP API for creating multiple-choice polls, casting votes, and retrieving results.
+
+    Each operation returns a fixed example payload. API Gateway produces the
+    response. Nothing stores the request.
+  version: 1.0.0
+
+x-amazon-apigateway-gateway-responses:
+  DEFAULT_4XX:
+    responseParameters:
+      gatewayresponse.header.Access-Control-Allow-Origin: "'*'"
+  DEFAULT_5XX:
+    responseParameters:
+      gatewayresponse.header.Access-Control-Allow-Origin: "'*'"
+
+paths:
+  /polls:
+    get:
+      summary: List polls
+      operationId: listPolls
+      responses:
+        "200":
+          description: All poll summaries
+          headers:
+            Access-Control-Allow-Origin:
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PollListResponse"
+      x-amazon-apigateway-integration:
+        type: mock
+        passthroughBehavior: when_no_match
+        requestTemplates:
+          application/json: '{"statusCode": 200}'
+        responses:
+          default:
+            statusCode: "200"
+            responseParameters:
+              method.response.header.Access-Control-Allow-Origin: "'*'"
+            responseTemplates:
+              application/json: |
+                {
+                  "polls": [
+                    {
+                      "id": "k7m2xq9p",
+                      "question": "Favorite lunch spot on campus?",
+                      "totalVotes": 43
+                    },
+                    {
+                      "id": "n4w8rt3c",
+                      "question": "Should the library extend weekend hours?",
+                      "totalVotes": 23
+                    }
+                  ]
+                }
+
+    post:
+      summary: Create a poll
+      operationId: createPoll
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreatePollRequest"
+      responses:
+        "201":
+          description: Poll created
+          headers:
+            Access-Control-Allow-Origin:
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CreatePollResponse"
+      x-amazon-apigateway-integration:
+        type: mock
+        passthroughBehavior: when_no_match
+        requestTemplates:
+          application/json: '{"statusCode": 201}'
+        responses:
+          default:
+            statusCode: "201"
+            responseParameters:
+              method.response.header.Access-Control-Allow-Origin: "'*'"
+            responseTemplates:
+              application/json: |
+                {"id": "k7m2xq9p"}
+
+    options:
+      summary: CORS preflight
+      responses:
+        "200":
+          description: CORS preflight
+          headers:
+            Access-Control-Allow-Origin:
+              schema:
+                type: string
+            Access-Control-Allow-Methods:
+              schema:
+                type: string
+            Access-Control-Allow-Headers:
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                type: object
+      x-amazon-apigateway-integration:
+        type: mock
+        passthroughBehavior: when_no_match
+        requestTemplates:
+          application/json: '{"statusCode": 200}'
+        responses:
+          default:
+            statusCode: "200"
+            responseParameters:
+              method.response.header.Access-Control-Allow-Origin: "'*'"
+              method.response.header.Access-Control-Allow-Methods: "'GET,POST,OPTIONS'"
+              method.response.header.Access-Control-Allow-Headers: "'Content-Type'"
+            responseTemplates:
+              application/json: "{}"
+
+  /polls/{pollId}:
+    parameters:
+      - $ref: "#/components/parameters/PollId"
+    get:
+      summary: Get a poll
+      operationId: getPoll
+      responses:
+        "200":
+          description: Poll found
+          headers:
+            Access-Control-Allow-Origin:
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Poll"
+      x-amazon-apigateway-integration:
+        type: mock
+        passthroughBehavior: when_no_match
+        requestTemplates:
+          application/json: '{"statusCode": 200}'
+        responses:
+          default:
+            statusCode: "200"
+            responseParameters:
+              method.response.header.Access-Control-Allow-Origin: "'*'"
+            responseTemplates:
+              application/json: |
+                {
+                  "id": "k7m2xq9p",
+                  "question": "Favorite lunch spot on campus?",
+                  "options": [
+                    {"number": 1, "text": "Commons"},
+                    {"number": 2, "text": "HUB"},
+                    {"number": 3, "text": "Off campus"},
+                    {"number": 4, "text": "Skip lunch"}
+                  ],
+                  "totalVotes": 43
+                }
+
+  /polls/{pollId}/votes:
+    parameters:
+      - $ref: "#/components/parameters/PollId"
+    post:
+      summary: Cast a vote
+      operationId: castVote
+      parameters:
+        - $ref: "#/components/parameters/Option"
+      responses:
+        "200":
+          description: Vote recorded
+          headers:
+            Access-Control-Allow-Origin:
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PollResults"
+      x-amazon-apigateway-integration:
+        type: mock
+        passthroughBehavior: when_no_match
+        requestTemplates:
+          application/json: '{"statusCode": 200}'
+        responses:
+          default:
+            statusCode: "200"
+            responseParameters:
+              method.response.header.Access-Control-Allow-Origin: "'*'"
+            responseTemplates:
+              application/json: |
+                {
+                  "id": "k7m2xq9p",
+                  "question": "Favorite lunch spot on campus?",
+                  "totalVotes": 43,
+                  "results": [
+                    {"number": 1, "text": "Commons", "votes": 10},
+                    {"number": 2, "text": "HUB", "votes": 21},
+                    {"number": 3, "text": "Off campus", "votes": 8},
+                    {"number": 4, "text": "Skip lunch", "votes": 4}
+                  ]
+                }
+
+  /polls/{pollId}/results:
+    parameters:
+      - $ref: "#/components/parameters/PollId"
+    get:
+      summary: Get poll results
+      operationId: getPollResults
+      responses:
+        "200":
+          description: Results for the poll
+          headers:
+            Access-Control-Allow-Origin:
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PollResults"
+      x-amazon-apigateway-integration:
+        type: mock
+        passthroughBehavior: when_no_match
+        requestTemplates:
+          application/json: '{"statusCode": 200}'
+        responses:
+          default:
+            statusCode: "200"
+            responseParameters:
+              method.response.header.Access-Control-Allow-Origin: "'*'"
+            responseTemplates:
+              application/json: |
+                {
+                  "id": "k7m2xq9p",
+                  "question": "Favorite lunch spot on campus?",
+                  "totalVotes": 43,
+                  "results": [
+                    {"number": 1, "text": "Commons", "votes": 10},
+                    {"number": 2, "text": "HUB", "votes": 21},
+                    {"number": 3, "text": "Off campus", "votes": 8},
+                    {"number": 4, "text": "Skip lunch", "votes": 4}
+                  ]
+                }
+
+  /health:
+    get:
+      summary: Health check
+      operationId: getHealth
+      responses:
+        "200":
+          description: Service is healthy
+          headers:
+            Access-Control-Allow-Origin:
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HealthResponse"
+      x-amazon-apigateway-integration:
+        type: mock
+        passthroughBehavior: when_no_match
+        requestTemplates:
+          application/json: '{"statusCode": 200}'
+        responses:
+          default:
+            statusCode: "200"
+            responseParameters:
+              method.response.header.Access-Control-Allow-Origin: "'*'"
+            responseTemplates:
+              application/json: |
+                {"status": "ok"}
+
+components:
+  parameters:
+    PollId:
+      name: pollId
+      in: path
+      required: true
+      description: Opaque poll identifier
+      schema:
+        $ref: "#/components/schemas/PollId"
+      example: k7m2xq9p
+
+    Option:
+      name: option
+      in: query
+      required: true
+      description: |
+        1-based option number to vote for. Must be between 1 and the number
+        of options on the poll inclusive.
+      schema:
+        type: integer
+        minimum: 1
+        maximum: 6
+      example: 2
+
+  schemas:
+    PollId:
+      type: string
+      minLength: 1
+      description: Opaque unique poll identifier
+      example: k7m2xq9p
+
+    HealthResponse:
+      type: object
+      required:
+        - status
+      properties:
+        status:
+          type: string
+          enum:
+            - ok
+            - unavailable
+
+    CreatePollRequest:
+      type: object
+      required:
+        - question
+        - options
+      properties:
+        question:
+          type: string
+          minLength: 1
+          maxLength: 280
+        options:
+          type: array
+          minItems: 2
+          maxItems: 6
+          items:
+            type: string
+            minLength: 1
+            maxLength: 100
+
+    CreatePollResponse:
+      type: object
+      required:
+        - id
+      properties:
+        id:
+          $ref: "#/components/schemas/PollId"
+
+    PollOption:
+      type: object
+      required:
+        - number
+        - text
+      properties:
+        number:
+          type: integer
+          minimum: 1
+          maximum: 6
+        text:
+          type: string
+
+    PollSummary:
+      type: object
+      required:
+        - id
+        - question
+        - totalVotes
+      properties:
+        id:
+          $ref: "#/components/schemas/PollId"
+        question:
+          type: string
+        totalVotes:
+          type: integer
+          minimum: 0
+
+    Poll:
+      type: object
+      required:
+        - id
+        - question
+        - options
+        - totalVotes
+      properties:
+        id:
+          $ref: "#/components/schemas/PollId"
+        question:
+          type: string
+        options:
+          type: array
+          items:
+            $ref: "#/components/schemas/PollOption"
+        totalVotes:
+          type: integer
+          minimum: 0
+
+    PollResultItem:
+      type: object
+      required:
+        - number
+        - text
+        - votes
+      properties:
+        number:
+          type: integer
+          minimum: 1
+          maximum: 6
+        text:
+          type: string
+        votes:
+          type: integer
+          minimum: 0
+
+    PollResults:
+      type: object
+      required:
+        - id
+        - question
+        - totalVotes
+        - results
+      properties:
+        id:
+          $ref: "#/components/schemas/PollId"
+        question:
+          type: string
+        totalVotes:
+          type: integer
+          minimum: 0
+        results:
+          type: array
+          items:
+            $ref: "#/components/schemas/PollResultItem"
+
+    PollListResponse:
+      type: object
+      required:
+        - polls
+      properties:
+        polls:
+          type: array
+          items:
+            $ref: "#/components/schemas/PollSummary"
